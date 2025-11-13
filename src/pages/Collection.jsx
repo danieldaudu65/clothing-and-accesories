@@ -43,17 +43,18 @@ const Collection = () => {
 
     // Search filtering
     if (search) {
-      filtered = filtered.filter(product => 
+      filtered = filtered.filter(product =>
         product.name.toLowerCase().includes(search.toLowerCase())
       );
     }
 
     // Apply sorting after filtering
     if (sortOption === 'low-high') {
-      filtered.sort((a, b) => a.price - b.price);
+      filtered.sort((a, b) => a.newproductPrice - b.newproductPrice);
     } else if (sortOption === 'high-low') {
-      filtered.sort((a, b) => b.price - a.price);
+      filtered.sort((a, b) => b.newproductPrice - a.newproductPrice);
     }
+
 
     setFilterProduct(filtered);
   }, [category, subCategory, products, sortOption, search]);
@@ -121,9 +122,9 @@ const Collection = () => {
         <div className='flex justify-between text-base sm:text-2xl mb-4'>
           <Title text1={'ALL'} text2={'COLLECTIONS'} />
           {/* Product Sort */}
-          <select 
-            className='border-2 border-gray-300 text-sm px-2' 
-            value={sortOption} 
+          <select
+            className='border-2 border-gray-300 text-sm px-2'
+            value={sortOption}
             onChange={(e) => setSortOption(e.target.value)}
           >
             <option value="relevant">Sort by: Relevant</option>
@@ -137,12 +138,13 @@ const Collection = () => {
           <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 y-6 '>
             {filterProduct.map((item, index) => (
               <ProductItem
-                key={index}
-                name={item.name}
+                key={item._id}
                 id={item._id}
-                price={item.price}
-                image={item.image}
+                name={item.name}
+                images={item.images}                // ✅ match ProductItem prop
+                price={item.newproductPrice}        // ✅ correct backend field
               />
+
             ))}
           </div>
         ) : (

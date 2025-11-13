@@ -3,36 +3,39 @@ import { useParams } from 'react-router-dom';
 import { ShopContext } from '../context/ShopContext';
 import { assets } from '../assets/assets';
 import RelatedProduct from '../components/RelatedProduct';
+import toast from 'react-hot-toast';
 
 const Product = () => {
-  const { productId } = useParams();
+  const { id } = useParams();
   const { products, currency, addToCart } = useContext(ShopContext);
   const [productData, setProductData] = useState(null);
   const [image, setImage] = useState('');
-  const [size, setSize] = useState('')
+  const [size, setSize] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
 
   useEffect(() => {
-    const product = products.find(item => item._id === productId);
+    const product = products.find(item => item._id === id);
     if (product) {
       setProductData(product);
-      setImage(product.image[0]);
+      setImage(product.images && product.images[0] ? product.images[0].url : '');
     }
-  }, [productId, products]);
+  }, [id, products]);
 
-  return productData ? (
+  if (!productData) return <div className="opacity-0"></div>;
+
+  return (
     <div className='border-t-2 pt-10 transition-opacity ease-in duration-500 opacity-100'>
-      {/* Product data */}
       <div className='flex gap-12 sm:gap-12 flex-col sm:flex-row'>
         {/* Product images */}
         <div className='flex-1 flex flex-col-reverse gap-3 sm:flex-row'>
           <div className='flex sm:flex-col overflow-x-auto justify-between sm:justify-normal sm:w-[18.3%] w-full'>
-            {productData.image.map((item, index) => (
+            {productData.images && productData.images.map((item, index) => (
               <img
-                src={item}
+                src={item.url}
                 key={index}
                 className='w-[24%] sm:w-full sm:mb-3 flex-shrink-0 cursor-pointer'
-                alt=""
-                onClick={() => setImage(item)}
+                alt={productData.name}
+                onClick={() => setImage(item.url)}
               />
             ))}
           </div>
@@ -40,54 +43,122 @@ const Product = () => {
             <img src={image} className='w-full h-auto' alt={productData.name} />
           </div>
         </div>
-        {/* ------------PRoduct information --------------*/}
+
+        {/* Product information */}
         <div className='flex-1'>
           <h1 className='font-medium text-2xl mt-2'>{productData.name}</h1>
           <div className='flex items-center gap-1 mt-2'>
-            <img src={assets.star_icon} alt="" className="w-3 5" />
-            <img src={assets.star_icon} alt="" className="w-3 5" />
-            <img src={assets.star_icon} alt="" className="w-3 5" />
-            <img src={assets.star_icon} alt="" className="w-3 5" />
-            <img src={assets.star_dull_icon} alt="" className="w-3 5" />
-            <p className='pl-2'>{122}</p>
-
+            {Array(5).fill(0).map((_, i) => (
+              <img
+                key={i}
+                src={i < productData.rating ? assets.star_icon : assets.star_dull_icon}
+                alt=""
+                className="w-3.5"
+              />
+            ))}
+            <p className='pl-2'>{productData.reviews ? productData.reviews.length : 0}</p>
           </div>
-          <p className='mt-5 text-3xl font-medium'>{currency} {productData.price}</p>
-          <p className='mt-5 text-gray-500 md:w-4/5'>{productData.description}</p>
-          <div className="flex flex-col gap-4 my-8">
+
+          <p className='mt-5 text-3xl font-medium'>
+            {currency} {productData.newproductPrice}
+            {productData.oldproductPrice && (
+              <span className='line-through text-gray-400 text-xl ml-2'>
+                {currency} {productData.oldproductPrice}
+              </span>
+            )}
+          </p>
+
+          {/* Size selection */}
+          <div className="flex flex-col gap-4 my-4">
             <p>Select Size</p>
             <div className="flex gap-2">
-              {productData.sizes.map((item, index) => (
-                <button onClick={() => setSize(item)} className={`border px-4 py-2 bg-gray-100 ${item === size ? 'border-orange-500' : ''}`} key={index}> {item}</button>
-              ))}
+              {productData.sizes && productData.sizes.length > 0 ? (
+                productData.sizes.map((item, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSize(item)}
+                    className={`border px-4 py-2 bg-gray-100 ${item === size ? 'border-orange-500' : ''}`}
+                  >
+                    {item}
+                  </button>
+                ))
+              ) : (
+                <p className="text-gray-400">No size options</p>
+              )}
             </div>
           </div>
-          <button onClick={()=> addToCart(productData._id,size)} className='bg-black text-white px-8 py-3 text-sm active:bg-gray-700'>ADD TO CART</button>
-          <hr  className='mt-8 sm:w-4/5'/>
+
+          {/* Color selection */}
+          <div className="flex flex-col gap-4 my-4">
+            <p>Select Color</p>
+            <div className="flex gap-2 items-center">
+              {productData.colors && productData.colors.length > 0 ? (
+                productData.colors.map((color, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedColor(color)}
+                    className={`w-6 h-6 rounded-full border-2 ${selectedColor === color ? 'border-orange-500' : 'border-gray-300'}`}
+                    style={{ backgroundColor: color.toLowerCase() }}
+                  />
+                ))
+              ) : (
+                <p className="text-gray-400">No color options</p>
+              )}
+              {selectedColor && <span className="ml-2 text-sm">{selectedColor}</span>}
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              const token = localStorage.getItem("auth-token");
+              if (!token) {
+                toast.error("Please log in to add items to your cart");
+                return;
+              }
+
+              if (!size) {
+                toast.error("Please select a size");
+                return;
+              }
+
+              if (!selectedColor) {
+                toast.error("Please select a color");
+                return;
+              }
+
+              addToCart(productData._id, { size, color: selectedColor });
+            }}
+            className="bg-black text-white px-8 py-3 text-sm active:bg-gray-700"
+          >
+            ADD TO CART
+          </button>
+
+
+
+
+          <hr className='mt-8 sm:w-4/5' />
           <div className='text-sm text-gray-500 mt-5 flex flex-col gap-1'>
             <p>100% Original product</p>
             <p>Easy return and exchange policy within 3 days</p>
-
           </div>
         </div>
-
       </div>
-      {/* -------Desciption and review session */}
+
+      {/* Description & review */}
       <div className="mt-20">
         <div className="flex">
           <b className="border px-5 py-3 text-sm">Description</b>
-          <p className='border px-5 py-3 text-sm'>Reviews (122)</p>
+          <p className='border px-5 py-3 text-sm'>Reviews ({productData.reviews ? productData.reviews.length : 0})</p>
         </div>
         <div className="flex flex-col gap-4 border px-6 py-6 text-sm text-gray-500">
-          <p>  Explore our diverse selection of top-quality products designed to meet your every need. We are committed to offering exceptional service and unparalleled value. From the latest trends to timeless classics, </p>
-          <p> we ensure that every item we offer upholds our high standards of excellence. Join our community to stay updated on new arrivals, special promotions, and more. Your satisfaction is our priority, and we look forward to serving you.</p>
+          <p>Explore our diverse selection of top-quality products designed to meet your every need.</p>
+          <p>We are committed to offering exceptional service and unparalleled value.</p>
         </div>
       </div>
-      {/* --------------display related products------------------ */}
-      <RelatedProduct  category={productData.category} subCategory={productData.subCategory}/>
+
+      {/* Related Products */}
+      <RelatedProduct />
     </div>
-  ) : (
-    <div className='opacity-0'></div>
   );
 };
 
